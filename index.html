@@ -330,10 +330,18 @@
         .late-checkout-hint { margin-top: 10px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
         .report-date-control { position: relative; display: flex; gap: 8px; align-items: center; }
         .report-date-control > input[type="text"] { min-width: 0; flex: 1; }
+        .report-range-control { display: grid; grid-template-columns: minmax(0, 1fr) 126px; gap: 8px; align-items: center; }
+        .report-time-control { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .report-time-control label { display: inline; margin: 0; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+        .report-time-control input[type="time"] { min-width: 0; width: 100%; height: 40px; padding: 8px; }
+        .stay-checkout-control { position: relative; display: flex; align-items: center; gap: 8px; }
+        .stay-checkout-control > input[type="text"] { min-width: 0; flex: 1; }
+        #adminStayTimeEditor .stay-checkout-picker-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; opacity: 0; pointer-events: none; }
         .report-date-picker-button { flex: 0 0 42px; width: 42px; height: 40px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; }
         .report-date-picker-button:hover { border-color: var(--primary); background: #f8fafc; }
         #reports .report-date-control .report-date-picker-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; opacity: 0; pointer-events: none; }
         @media (max-width: 620px) {
+            .report-range-control { grid-template-columns: minmax(0, 1fr) 120px; gap: 6px; }
             .late-rule-row { grid-template-columns: minmax(0, 1fr) 32px; }
             .late-rule-row.overnight { grid-template-columns: minmax(0, 1fr) 32px; }
             .late-rule-row .late-rule-type, .late-rule-row .late-rule-time-field, .late-rule-row .late-rule-amount, .late-rule-row .late-rule-hourly-price { grid-column: 1; }
@@ -1080,20 +1088,32 @@
                 <h3>📈 Báo Cáo Doanh Thu & Sổ Thu/Chi</h3>
                 
                 <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 20px; background: #f1f5f9; padding: 12px; border-radius: 8px; flex-wrap: wrap;">
-                    <div class="form-group" style="margin-bottom:0; flex:1; min-width: 150px;">
-                        <label>Từ ngày:</label>
-                        <div class="report-date-control">
-                            <input type="text" id="reportStartDate" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Từ ngày (dd/mm/yyyy)" oninput="formatReportDateInput(this)" onchange="updateReports()">
-                            <button class="report-date-picker-button" type="button" aria-label="Chọn ngày bắt đầu" title="Chọn ngày" onclick="openReportDatePicker('reportStartDatePicker', 'reportStartDate')">📅</button>
-                            <input class="report-date-picker-native" type="date" id="reportStartDatePicker" tabindex="-1" aria-hidden="true" onchange="setReportDateFromPicker(this, 'reportStartDate')">
+                    <div class="form-group" style="margin-bottom:0; flex:1; min-width: 280px;">
+                        <label for="reportStartDate">Từ ngày:</label>
+                        <div class="report-range-control">
+                            <div class="report-date-control">
+                                <input type="text" id="reportStartDate" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Từ ngày (dd/mm/yyyy)" oninput="formatReportDateInput(this)" onchange="updateReports()">
+                                <button class="report-date-picker-button" type="button" aria-label="Chọn ngày bắt đầu" title="Chọn ngày" onclick="openReportDatePicker('reportStartDatePicker', 'reportStartDate')">📅</button>
+                                <input class="report-date-picker-native" type="date" id="reportStartDatePicker" tabindex="-1" aria-hidden="true" onchange="setReportDateFromPicker(this, 'reportStartDate')">
+                            </div>
+                            <div class="report-time-control">
+                                <label for="reportStartTime">Giờ:</label>
+                                <input type="time" id="reportStartTime" step="60" aria-label="Giờ bắt đầu" onchange="updateReports()">
+                            </div>
                         </div>
                     </div>
-                    <div class="form-group" style="margin-bottom:0; flex:1; min-width: 150px;">
-                        <label>Đến ngày:</label>
-                        <div class="report-date-control">
-                            <input type="text" id="reportEndDate" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Đến ngày (dd/mm/yyyy)" oninput="formatReportDateInput(this)" onchange="updateReports()">
-                            <button class="report-date-picker-button" type="button" aria-label="Chọn ngày kết thúc" title="Chọn ngày" onclick="openReportDatePicker('reportEndDatePicker', 'reportEndDate')">📅</button>
-                            <input class="report-date-picker-native" type="date" id="reportEndDatePicker" tabindex="-1" aria-hidden="true" onchange="setReportDateFromPicker(this, 'reportEndDate')">
+                    <div class="form-group" style="margin-bottom:0; flex:1; min-width: 280px;">
+                        <label for="reportEndDate">Đến ngày:</label>
+                        <div class="report-range-control">
+                            <div class="report-date-control">
+                                <input type="text" id="reportEndDate" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Đến ngày (dd/mm/yyyy)" oninput="formatReportDateInput(this)" onchange="updateReports()">
+                                <button class="report-date-picker-button" type="button" aria-label="Chọn ngày kết thúc" title="Chọn ngày" onclick="openReportDatePicker('reportEndDatePicker', 'reportEndDate')">📅</button>
+                                <input class="report-date-picker-native" type="date" id="reportEndDatePicker" tabindex="-1" aria-hidden="true" onchange="setReportDateFromPicker(this, 'reportEndDate')">
+                            </div>
+                            <div class="report-time-control">
+                                <label for="reportEndTime">Giờ:</label>
+                                <input type="time" id="reportEndTime" step="60" aria-label="Giờ kết thúc" onchange="updateReports()">
+                            </div>
                         </div>
                     </div>
                     <div style="align-self: flex-end;">
@@ -1194,7 +1214,11 @@
                 </div>
                 <div class="form-group">
                     <label for="stayCheckOutInput">Giờ ra đã chỉnh (để trống dùng giờ hiện tại)</label>
-                    <input type="text" id="stayCheckOutInput" maxlength="19" placeholder="dd/mm/yyyy hh:mm:ss (24 giờ)" inputmode="numeric" autocomplete="off">
+                    <div class="stay-checkout-control">
+                        <input type="text" id="stayCheckOutInput" maxlength="19" placeholder="dd/mm/yyyy hh:mm:ss (24 giờ)" inputmode="numeric" autocomplete="off">
+                        <button class="report-date-picker-button" type="button" aria-label="Chọn ngày và giờ ra" title="Chọn ngày và giờ ra" onclick="openStayCheckoutPicker()">📅</button>
+                        <input class="stay-checkout-picker-native" type="datetime-local" id="stayCheckOutPicker" step="60" tabindex="-1" aria-hidden="true" onchange="setStayCheckoutFromPicker(this)">
+                    </div>
                 </div>
                 <button class="btn-modal btn-cancel" type="button" onclick="saveStayTimes()">Lưu giờ vào/ra</button>
             </div>
@@ -2058,9 +2082,18 @@
         }
 
         function toDateTimeLocal(value) {
+            if (!value) return "";
             const date = new Date(value);
             if (!Number.isFinite(date.getTime())) return "";
             return formatDateTime(date);
+        }
+
+        function toDateTimePickerValue(value) {
+            if (!value) return "";
+            const date = new Date(value);
+            if (!Number.isFinite(date.getTime())) return "";
+            const pad = part => String(part).padStart(2, "0");
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
         }
 
         function formatStoredDateTime(value) {
@@ -2096,15 +2129,42 @@
             return text;
         }
 
+        function createValidatedLocalDateTime(year, month, day, hour, minute, second = 0) {
+            if (year < 1000 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) return null;
+            const date = new Date(year, month - 1, day, hour, minute, second);
+            if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day ||
+                date.getHours() !== hour || date.getMinutes() !== minute || date.getSeconds() !== second) return null;
+            return date;
+        }
+
         function parseDateTimeInput(value) {
             const text = String(value ?? "").trim();
+            const pickerMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(text);
+            if (pickerMatch) {
+                const [, year, month, day, hour, minute] = pickerMatch;
+                return createValidatedLocalDateTime(Number(year), Number(month), Number(day), Number(hour), Number(minute));
+            }
             const match = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/.exec(text);
             if (!match) return null;
             const [, day, month, year, hour, minute, second] = match;
-            const date = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
-            if (date.getFullYear() !== Number(year) || date.getMonth() !== Number(month) - 1 ||
-                date.getDate() !== Number(day) || Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59) return null;
-            return date;
+            return createValidatedLocalDateTime(Number(year), Number(month), Number(day), Number(hour), Number(minute), Number(second));
+        }
+
+        function openStayCheckoutPicker() {
+            const picker = document.getElementById("stayCheckOutPicker");
+            const currentValue = parseDateTimeInput(document.getElementById("stayCheckOutInput").value);
+            picker.value = currentValue ? toDateTimePickerValue(currentValue) : "";
+            if (typeof picker.showPicker === "function") picker.showPicker();
+            else picker.click();
+        }
+
+        function setStayCheckoutFromPicker(picker) {
+            if (!picker.value) {
+                document.getElementById("stayCheckOutInput").value = "";
+                return;
+            }
+            const selectedValue = parseDateTimeInput(picker.value);
+            if (selectedValue) document.getElementById("stayCheckOutInput").value = formatDateTime(selectedValue);
         }
 
         function parseTimeOfDay(value) {
@@ -3431,7 +3491,7 @@
                 return;
             }
             if (checkOutValue && (!checkOut || !Number.isFinite(checkOut.getTime()) || checkOut > now)) {
-                await showNotice("Giờ ra chỉnh phải theo định dạng dd/mm/yyyy hh:mm:ss (24 giờ) và không được ở tương lai.");
+                await showNotice("Vui lòng chọn ngày giờ ra hợp lệ; giờ ra không được ở tương lai.");
                 return;
             }
             if (checkOut && checkOut < checkIn) {
@@ -4582,6 +4642,8 @@
         function resetReportFilter() {
             document.getElementById("reportStartDate").value = "";
             document.getElementById("reportEndDate").value = "";
+            document.getElementById("reportStartTime").value = "";
+            document.getElementById("reportEndTime").value = "";
             document.getElementById("reportStartDatePicker").value = "";
             document.getElementById("reportEndDatePicker").value = "";
             updateReports();
@@ -4623,9 +4685,51 @@
             updateReports();
         }
 
+        function parseReportDateKey(dateKey) {
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey ?? ""));
+            if (!match) return null;
+            const [, yearText, monthText, dayText] = match;
+            const year = Number(yearText);
+            const month = Number(monthText);
+            const day = Number(dayText);
+            const date = new Date(year, month - 1, day);
+            if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+            return date;
+        }
+
+        function getReportDateTimeBound(dateKey, timeValue, isEnd) {
+            if (!dateKey) return null;
+            const date = parseReportDateKey(dateKey);
+            if (!date) return null;
+            if (timeValue) {
+                const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeValue);
+                if (!match) return null;
+                date.setHours(Number(match[1]), Number(match[2]), isEnd ? 59 : 0, isEnd ? 999 : 0);
+            } else if (isEnd) {
+                date.setHours(23, 59, 59, 999);
+            }
+            return date;
+        }
+
+        function getReportRecordTimestamp(record, timeField) {
+            const dateTime = parseDateTimeInput(record?.[timeField]);
+            if (dateTime) return dateTime.getTime();
+            return parseReportDateKey(record?.date)?.getTime() ?? null;
+        }
+
+        function isReportRecordWithinRange(record, timeField, startDate, endDate, startDateTime, endDateTime) {
+            if (!startDateTime && !endDateTime) return isDateKeyWithinRange(record.date, startDate, endDate);
+            const timestamp = getReportRecordTimestamp(record, timeField);
+            return timestamp !== null &&
+                (!startDateTime || timestamp >= startDateTime.getTime()) &&
+                (!endDateTime || timestamp <= endDateTime.getTime());
+        }
+
         function updateReports() {
             const startInput = document.getElementById("reportStartDate").value;
             const endInput = document.getElementById("reportEndDate").value;
+            const startTimeInput = document.getElementById("reportStartTime").value;
+            const endTimeInput = document.getElementById("reportEndTime").value;
             const startDate = parseReportDate(startInput);
             const endDate = parseReportDate(endInput);
             const errorElement = document.getElementById("reportDateError");
@@ -4634,8 +4738,20 @@
                 errorElement.style.display = "block";
                 return;
             }
-            if (startDate && endDate && startDate > endDate) {
-                errorElement.textContent = "Ngày bắt đầu không được sau ngày kết thúc.";
+            if ((startTimeInput && !startDate) || (endTimeInput && !endDate)) {
+                errorElement.textContent = "Hãy chọn ngày tương ứng trước khi chọn giờ.";
+                errorElement.style.display = "block";
+                return;
+            }
+            const startDateTime = getReportDateTimeBound(startDate, startTimeInput, false);
+            const endDateTime = getReportDateTimeBound(endDate, endTimeInput, true);
+            if ((startDate && !startDateTime) || (endDate && !endDateTime)) {
+                errorElement.textContent = "Giờ không hợp lệ. Vui lòng chọn giờ theo định dạng 24 giờ.";
+                errorElement.style.display = "block";
+                return;
+            }
+            if (startDateTime && endDateTime && startDateTime > endDateTime) {
+                errorElement.textContent = "Thời điểm bắt đầu không được sau thời điểm kết thúc.";
                 errorElement.style.display = "block";
                 return;
             }
@@ -4643,14 +4759,14 @@
             errorElement.style.display = "none";
 
             const filteredInvoices = invoices.filter(inv => {
-                return isDateKeyWithinRange(inv.date, startDate, endDate);
+                return isReportRecordWithinRange(inv, "checkOutTimeStr", startDate, endDate, startDateTime, endDateTime);
             });
 
             const filteredTx = transactions.filter(tx => {
-                return isDateKeyWithinRange(tx.date, startDate, endDate);
+                return isReportRecordWithinRange(tx, "timeStr", startDate, endDate, startDateTime, endDateTime);
             });
             let displayedInvoices = filteredInvoices;
-            if (!startInput.trim() && !endInput.trim()) {
+            if (!startInput.trim() && !endInput.trim() && !startTimeInput && !endTimeInput) {
                 const today = getLocalDateKey(new Date());
                 const monthStart = getDateKeyMonthsAgo(1);
                 displayedInvoices = filteredInvoices.filter(inv => isDateKeyWithinRange(inv.date, monthStart, today));

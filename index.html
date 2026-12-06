@@ -7,18 +7,20 @@
 
     <style>
         :root {
-            --primary: #25364a;
-            --primary-hover: #19293b;
-            --success: #397861;
-            --success-light: #edf5f0;
-            --danger: #a64d4d;
-            --danger-hover: #8d3e40;
-            --warning: #b28b4d;
-            --bg-main: #f4f2ed;
-            --card-bg: #fffefa;
-            --text-main: #253143;
-            --text-muted: #738092;
-            --border: #e6e1d7;
+            color-scheme: dark;
+            --primary: #d3ad68;
+            --primary-hover: #e5c27c;
+            --success: #8eaf91;
+            --success-light: #1b2a21;
+            --danger: #d17a6e;
+            --danger-hover: #e18b7e;
+            --warning: #d3ad68;
+            --bg-main: #0b0c0e;
+            --card-bg: #171819;
+            --text-main: #eee7dc;
+            --text-muted: #aa9f8c;
+            --border: #38332c;
+            --surface-soft: #201f1d;
             --radius-md: 9px;
             --radius-lg: 14px;
         }
@@ -284,6 +286,12 @@
         .sub-tab-btn.active { background: #eef2ff; color: var(--primary); }
         .sub-tab-content { display: none; }
         .sub-tab-content.active { display: block; }
+        .invoice-list-scroll { overflow: auto; overscroll-behavior: contain; }
+        #subInvoices .invoice-list-scroll { max-height: 390px; }
+        #invoices .invoice-list-scroll { max-height: 760px; }
+        .report-invoices-scroll { max-height: 400px; overflow: auto; overscroll-behavior: contain; }
+        .invoice-list-scroll .custom-table thead th,
+        .report-invoices-scroll .custom-table thead th { position: sticky; top: 0; z-index: 1; }
         .report-history-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
         .report-history-section { min-width: 0; overflow-x: auto; }
         @media (max-width: 900px) { .report-history-grid { grid-template-columns: 1fr; } }
@@ -548,6 +556,171 @@
             .service-inputs { flex-wrap: wrap; }
         }
 
+        body { background: radial-gradient(ellipse at top, #1a1712 0, var(--bg-main) 52%); color: var(--text-main); }
+        .login-wrapper, .branch-screen { background: radial-gradient(ellipse at 18% 82%, rgba(196,157,92,.13), transparent 34%), radial-gradient(ellipse at 78% 12%, rgba(196,157,92,.1), transparent 35%), linear-gradient(120deg, #08090a, #15130f 55%, #0b0c0e); }
+        .login-card, .branch-card, .dashboard-header, .card-panel, .toolbar, .modal-content { background: var(--card-bg); color: var(--text-main); border-color: var(--border); box-shadow: 0 16px 42px rgba(0,0,0,.28); }
+        .dashboard-header { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 20px; padding: 16px 20px; overflow: visible; }
+        .dashboard-brand-block { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        .dashboard-hotel-logo { flex: 0 0 88px; width: 88px; height: 88px; display: grid; place-items: center; overflow: hidden; border: 1px solid #55462d; border-radius: 50%; background: radial-gradient(circle, #292319, #171615); color: #c6baa5; }
+        .dashboard-hotel-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .dashboard-hotel-logo span { display: grid; gap: 4px; padding: 8px; text-align: center; }
+        .dashboard-hotel-logo b { color: #d7bd85; font-size: 10px; letter-spacing: .04em; }
+        .dashboard-hotel-logo small { color: #8d826f; font-size: 8px; }
+        .app-title { flex: 1 1 auto; flex-basis: auto; min-width: 0; }
+        .app-title h1 { font-size: 20px; }
+        #dashboardHotelName { margin-top: 3px; color: #f0e9dc; font-size: 18px; font-weight: 600; }
+        .dashboard-hotel-details { display: grid; gap: 2px; margin-top: 6px; }
+        .dashboard-hotel-details p { margin: 0; color: #c0b5a2; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+        .dashboard-header-right { display: grid; gap: 8px; min-width: 0; }
+        .dashboard-header-top, .dashboard-header-bottom { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+        .dashboard-header-top { align-items: stretch; }
+        .stats-group { width: auto; flex: 0 0 auto; justify-content: flex-start; gap: 6px; margin: 0; }
+        .stats-group .stat-card { min-width: 66px; padding: 7px 9px; border-radius: 8px; }
+        .stats-group .stat-card .number { font-size: 17px; }
+        .stats-group .stat-card .label { font-size: 10px; white-space: nowrap; }
+        .user-info-badge { gap: 8px; padding: 6px 9px; border-radius: 9px; font-size: 11px; white-space: nowrap; }
+        .user-info-badge .btn-logout { padding: 5px 8px; font-size: 10px; }
+        .dashboard-header-connection { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+        .dashboard-header-connection .branch-badge { padding: 5px 8px; font-size: 11px; white-space: nowrap; }
+        .dashboard-header-connection .cloud-sync-ping { font-size: 10px; }
+        .dashboard-header-bottom .btn-cancel, .update-check-button { padding: 6px 9px; font-size: 11px; white-space: nowrap; }
+        .update-check-button { margin: 0; }
+        .login-card h2, .branch-card h2, .branch-heading h2, .modal-header, .card-panel h3, .app-title h1 { color: var(--primary); }
+        .login-card p, .branch-heading p, .app-title p, .settings-intro, .hotel-logo-help { color: var(--text-muted); }
+        .login-card .login-mark, .branch-icon { background: #292319; color: var(--primary); border-color: #51432b; }
+        .login-card .form-group label, .form-group label { color: #d0c3ac; }
+        .login-card .form-group input, .form-group select, .form-group input, .form-group textarea,
+        .service-inputs select, .service-inputs input, .late-rule-row input, .report-date-picker-button {
+            background: #111213;
+            color: var(--text-main);
+            border-color: var(--border);
+        }
+        input::placeholder, textarea::placeholder { color: #817968; }
+        .login-card .btn-confirm, .btn-confirm, .branch-enter {
+            color: #18130b;
+            border-color: #b58b45;
+            background: linear-gradient(135deg, #e1c17d, #b88d4c);
+        }
+        .login-card .btn-confirm:hover, .btn-confirm:hover, .branch-enter:hover { background: linear-gradient(135deg, #efd18e, #c59a57); }
+        .btn-cancel, .btn-qty, .branch-action, .update-check-button {
+            color: #d4c8b3;
+            background: #252421;
+            border-color: var(--border);
+        }
+        .btn-cancel:hover, .btn-qty:hover, .branch-action:hover, .update-check-button:hover { background: #302d27; }
+        .btn-warning { color: #18130b; background: #c49a53; }
+        .btn-danger, .btn-logout { color: #fff1e9; background: #8e4038; }
+        .btn-danger:hover, .btn-logout:hover { background: #a54e43; }
+        .nav-tabs { border-bottom-color: #40382b; }
+        .tab-btn { color: #aa9f8c; }
+        .tab-btn:hover, .tab-btn.active { color: #e1c17d; background: #282319; }
+        .tab-btn.active { box-shadow: inset 0 -2px #c79d59; }
+        .settings-tabs { border-bottom-color: var(--border); }
+        .settings-tab { color: var(--text-muted); }
+        .settings-tab:hover, .settings-tab.active { color: var(--primary); background: #27231b; border-color: #59472c; }
+        .stats-group .stat-card, .branch-badge, .user-info-badge { background: #24211b; border-color: #4a3c27; color: #dfc58e; }
+        .stat-card .number, .user-name, .branch-select { color: var(--primary); }
+        .stat-card .label, #dashboardHotelBank, #dashboardHotelAddress { color: var(--text-muted); }
+        .cloud-sync-badge.online { background: #1b2a21; border-color: #36573d; color: #a5c5a5; }
+        .cloud-sync-badge.offline { background: #321d1b; border-color: #68403a; color: #e39b90; }
+        .branch-item, .service-box, .late-rule-row, .hotel-logo-field { color: var(--text-main); background: var(--surface-soft); border-color: var(--border); }
+        .branch-item:hover { background: #29251d; border-color: #8d7040; }
+        .branch-open { color: var(--text-main); }
+        .branch-id, .branch-footer { color: var(--text-muted); border-color: var(--border); }
+        .branch-action.delete, .action-del { color: var(--danger); }
+        .branch-add { color: #17130b; background: linear-gradient(135deg, #b99455, #8b6a36); }
+        .branch-add:hover { background: #a27a3c; }
+        .toolbar { border-color: var(--border); }
+        .btn-filter { color: #d1c5af; background: #201f1d; border-color: var(--border); }
+        .btn-filter:hover, .btn-filter.active { color: #efd18e; border-color: #987542; background: #302719; }
+        .room-card { min-height: 150px; color: #f0e9dc; background: #1b1b1c; border: 1px solid #645235; box-shadow: 0 8px 20px rgba(0,0,0,.24); }
+        .room-card:hover { border-color: #c29a55; box-shadow: 0 12px 26px rgba(0,0,0,.38), 0 0 0 1px rgba(194,154,85,.18); }
+        .room-card.empty { color: #f0e9dc; background: #1b1b1c; border-color: #74603d; }
+        .room-card.occupied { color: #e2eadb; background: #1c2920; border-color: #64805a; }
+        .room-name { color: #f3ead7; font-size: 17px; }
+        .room-category { color: #f0d79f; background: #302719; border: 1px solid #65502f; font-size: 12px; padding: 4px 8px; }
+        .room-badge, .empty .room-badge { color: #f0d79f; background: #302719; border: 1px solid #705832; font-size: 12px; font-weight: 700; padding: 5px 10px; }
+        .occupied .room-badge { color: #c6deb9; background: #263a2a; border-color: #4e704e; }
+        .room-guest-note, .room-card.occupied .room-guest-note { color: #e0d4be; background: #29251e; border: 1px solid #4f422d; }
+        .room-floor-section { border-top-color: #80643b; }
+        .room-floor-heading { color: #efd18e; font-size: 16px; }
+        .room-floor-section.drag-over { background: rgba(196,157,92,.08); }
+        .room-floor-delete { color: #e19a8d; background: #30201e; border-color: #68403a; }
+        .room-floor-delete:hover { background: #402723; }
+        .room-drag-handle { color: #d4c8b3; background: #252421; border-color: #4a4337; }
+        .room-late-charge { color: #d7b574; }
+        .room-details { color: #c6baa5; line-height: 1.55; }
+        .room-card.occupied .room-details { color: #c5d0bb; border-top-color: #53644b; }
+        .room-card.occupied .room-badge { color: #c6deb9; background: #263a2a; border-color: #4e704e; }
+        .room-price-tag, .room-card.occupied .room-price-tag { color: #efd18e; }
+        .custom-table th { color: #ddc58e; background: #24211b; }
+        .custom-table td { color: #ddd5c7; }
+        .custom-table th, .custom-table td { border-bottom-color: #39342b; }
+        .custom-table tbody tr:hover { background: #28241d; }
+        .action-edit { color: #d3ad68; }
+        .tag-income { color: #9cbd9c; }
+        .tag-expense { color: #d68a7f; }
+        .panel-sub-tabs { border-bottom-color: var(--border); }
+        .sub-tab-btn { color: var(--text-muted); }
+        .sub-tab-btn:hover, .sub-tab-btn.active { color: #e1c17d; background: #282319; }
+        .modal { background: rgba(0,0,0,.76); }
+        .modal-header { border-bottom-color: var(--border); }
+        .service-box, .late-checkout-settings { background: #201f1d; border-color: var(--border); }
+        .late-checkout-hint, .form-group label { color: #c6baa5; }
+        .guest-adjustment-panel, .guest-note-panel { color: #e0d4be; background: #201f1d; border-color: #4a4337; }
+        .guest-adjustment-panel h4, .guest-note-panel h4 { color: #efd18e; }
+        .guest-adjustment-entry { color: #e0d4be; background: #29251e; border-color: #4f422d; }
+        .guest-adjustment-delete { color: #e19a8d; background: #30201e; }
+        .guest-adjustment-delete:hover { background: #402723; }
+        .guest-price-adjustment { color: #d3ad68; }
+        .guest-price-adjustment.discount { color: #9cbd9c; }
+        .service-qty-input { color: #f0e9dc; background: #111213; border-color: #65502f; }
+        .service-qty-input:focus { border-color: #c29a55; box-shadow: 0 0 0 3px rgba(194,154,85,.2); }
+        .btn-remove-rule { color: #e19a8d; background: #30201e; border-color: #68403a; }
+        .btn-remove-rule:hover { color: #fff1e9; background: #8e4038; border-color: #a54e43; }
+        .owner-edit-invoice-box { margin-bottom: 15px; padding: 12px; border: 1px solid #705832; border-radius: 8px; background: #302719; }
+        .owner-edit-invoice-title { margin-bottom: 6px; color: #efd18e; font-weight: 700; }
+        .hotel-logo-preview { color: var(--text-muted); background: #111213; border-color: var(--border); }
+        .report-history-section, .report-history-grid { color: var(--text-main); }
+        #reports [style*="background: #eef2ff"], #reports [style*="background: #ecfdf5"],
+        #reports [style*="background: #f0fdf4"], #reports [style*="background: #fef2f2"] {
+            background: #24211b !important;
+            border: 1px solid #40382b;
+        }
+        [style*="background: #f1f5f9"], [style*="background: #eef2ff"],
+        [style*="background: #ecfdf5"], [style*="background: #f0fdf4"] { background: #24211b !important; }
+        [style*="background: #fef2f2"] { background: #30201e !important; }
+        #appContainer [style*="color: var(--primary)"] { color: var(--primary) !important; }
+        .report-date-picker-button:hover { border-color: #987542; background: #302719; }
+        .invoice-list-scroll, .report-invoices-scroll { scrollbar-color: #80643b #191817; }
+        .invoice-list-scroll::-webkit-scrollbar, .report-invoices-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+        .invoice-list-scroll::-webkit-scrollbar-thumb, .report-invoices-scroll::-webkit-scrollbar-thumb { background: #80643b; border: 2px solid #191817; border-radius: 10px; }
+        .invoice-list-scroll::-webkit-scrollbar-track, .report-invoices-scroll::-webkit-scrollbar-track { background: #191817; }
+        .login-security-note { color: #a79b86; }
+        .login-forgot-password { color: #d1ad68; }
+        .login-card .form-group input:focus, .form-group select:focus, .form-group input:focus,
+        .form-group textarea:focus, .service-inputs select:focus, .service-inputs input:focus,
+        .late-rule-row input:focus { border-color: #b89454; box-shadow: 0 0 0 3px rgba(196,157,92,.18); }
+        @media (max-width: 960px) {
+            .dashboard-header { grid-template-columns: 1fr; }
+            .dashboard-header-top { justify-content: space-between; }
+        }
+        @media (max-width: 760px) {
+            .dashboard-header { padding: 14px; }
+            .dashboard-brand-block { align-items: flex-start; gap: 12px; }
+            .dashboard-hotel-logo { flex-basis: 64px; width: 64px; height: 64px; }
+            .dashboard-hotel-logo b { font-size: 8px; }
+            .dashboard-hotel-logo small { display: none; }
+            .app-title h1 { font-size: 17px; }
+            #dashboardHotelName { font-size: 15px; }
+            .dashboard-header-top { align-items: stretch; flex-wrap: wrap; justify-content: flex-start; }
+            .stats-group { flex: 1 1 100%; }
+            .stats-group .stat-card { min-width: 0; flex: 1; }
+            .user-info-badge { flex: 1 1 100%; justify-content: space-between; }
+            .dashboard-header-bottom { align-items: flex-start; flex-wrap: wrap; justify-content: space-between; }
+            .dashboard-header-connection { justify-content: flex-start; }
+        }
+
         #invoicePrintArea { display: none; }
         @media print {
             @page { margin: 18mm; }
@@ -664,40 +837,53 @@
         
         <!-- Header -->
         <div class="dashboard-header">
-            <div class="app-title">
-                <h1>🏨 PMS Enterprise Pro</h1>
-                <p id="dashboardHotelName">Tên khách sạn / cơ sở</p>
-                <p id="dashboardHotelBank" style="display:none;"></p>
-                <p id="dashboardHotelAddress" style="display:none;"></p>
-                <p id="dashboardHotelHotline" style="display:none;"></p>
-                <p id="dashboardHotelTaxCode" style="display:none;"></p>
-                <button id="checkForUpdatesButton" class="update-check-button" type="button" style="display:none;" onclick="checkForApplicationUpdates()">↻ Kiểm tra cập nhật</button>
+            <div class="dashboard-brand-block">
+                <div id="dashboardHotelLogo" class="dashboard-hotel-logo" aria-label="Logo khách sạn">
+                    <span><b>LOGO KHÁCH SẠN</b><small>YOUR LOGO HERE</small></span>
+                </div>
+                <div class="app-title">
+                    <h1>PMS Enterprise Pro</h1>
+                    <p id="dashboardHotelName">Tên khách sạn / cơ sở</p>
+                    <div class="dashboard-hotel-details">
+                        <p id="dashboardHotelBank" style="display:none;"></p>
+                        <p id="dashboardHotelAddress" style="display:none;"></p>
+                        <p id="dashboardHotelHotline" style="display:none;"></p>
+                        <p id="dashboardHotelTaxCode" style="display:none;"></p>
+                    </div>
+                </div>
             </div>
-            <div class="stats-group">
-                <div class="branch-badge">🏢 <span id="currentBranchDisplay"></span></div>
-                <div id="cloudSyncBadge" class="branch-badge cloud-sync-badge offline" role="status" aria-live="polite" title="Chưa có kết nối cloud">
-                    <span class="cloud-sync-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                    <span id="cloudSyncStatus">Offline</span>
-                    <span id="cloudSyncPing" class="cloud-sync-ping">Không có tín hiệu</span>
+            <div class="dashboard-header-right">
+                <div class="dashboard-header-top">
+                    <div class="stats-group">
+                        <div class="stat-card">
+                            <div class="number" id="statTotal">0</div>
+                            <div class="label">Tổng phòng</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="number" id="statEmpty" style="color: var(--text-muted);">0</div>
+                            <div class="label">Đang trống</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="number" id="statOccupied" style="color: var(--success);">0</div>
+                            <div class="label">Đang ở</div>
+                        </div>
+                    </div>
+                    <div class="user-info-badge">
+                        <span>👤 <b class="user-name" id="currentUserDisplay">Admin</b> (<span id="currentRoleDisplay">Chủ</span>)</span>
+                        <button class="btn-logout" onclick="handleLogout()">Đăng xuất</button>
+                    </div>
                 </div>
-                <button class="btn-modal btn-cancel" onclick="returnToBranches()">Đổi cơ sở</button>
-
-                <div class="stat-card">
-                    <div class="number" id="statTotal">0</div>
-                    <div class="label">Tổng phòng</div>
-                </div>
-                <div class="stat-card">
-                    <div class="number" id="statEmpty" style="color: var(--text-muted);">0</div>
-                    <div class="label">Đang trống</div>
-                </div>
-                <div class="stat-card">
-                    <div class="number" id="statOccupied" style="color: var(--success);">0</div>
-                    <div class="label">Đang ở</div>
-                </div>
-
-                <div class="user-info-badge">
-                    <span>👤 <b class="user-name" id="currentUserDisplay">Admin</b> (<span id="currentRoleDisplay">Chủ</span>)</span>
-                    <button class="btn-logout" onclick="handleLogout()">Đăng xuất</button>
+                <div class="dashboard-header-bottom">
+                    <div class="dashboard-header-connection">
+                        <div class="branch-badge">🏢 <span id="currentBranchDisplay"></span></div>
+                        <div id="cloudSyncBadge" class="branch-badge cloud-sync-badge offline" role="status" aria-live="polite" title="Chưa có kết nối cloud">
+                            <span class="cloud-sync-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                            <span id="cloudSyncStatus">Offline</span>
+                            <span id="cloudSyncPing" class="cloud-sync-ping">Không có tín hiệu</span>
+                        </div>
+                        <button class="btn-modal btn-cancel" onclick="returnToBranches()">Đổi cơ sở</button>
+                    </div>
+                    <button id="checkForUpdatesButton" class="update-check-button" type="button" style="display:none;" onclick="checkForApplicationUpdates()">↻ Kiểm tra cập nhật</button>
                 </div>
             </div>
         </div>
@@ -726,12 +912,14 @@
                         </div>
 
                         <div id="subInvoices" class="sub-tab-content active">
-                            <table class="custom-table" style="font-size: 12px;">
-                               <thead>
-                                    <tr><th>Mã HĐ</th><th>Phòng</th><th>Tổng tiền</th><th>Xem</th></tr>
-                                </thead>
-                                <tbody id="dashboardInvoicesTableBody"></tbody>
-                            </table>
+                            <div class="invoice-list-scroll" tabindex="0" aria-label="Hóa đơn trong 14 ngày gần đây">
+                                <table class="custom-table" style="font-size: 12px;">
+                                    <thead>
+                                        <tr><th>Mã HĐ</th><th>Phòng</th><th>Tổng tiền</th><th>Xem</th></tr>
+                                    </thead>
+                                    <tbody id="dashboardInvoicesTableBody"></tbody>
+                                </table>
+                            </div>
                         </div>
 
                         <div id="subTransactions" class="sub-tab-content">
@@ -876,13 +1064,15 @@
         <!-- PHÂN HỆ 6: HÓA ĐƠN -->
         <div id="invoices" class="section-view">
             <div class="card-panel">
-                <h3>📜 Toàn Bộ Lịch Sử Hóa Đơn</h3>
-                <table class="custom-table">
-                    <thead>
-                        <tr><th>Mã HĐ</th><th>Phòng</th><th>Hình thức</th><th>Thời gian vào</th><th>Thời gian ra</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
-                    </thead>
-                    <tbody id="invoicesTableBody"></tbody>
-                </table>
+                <h3>📜 Hóa Đơn Trong Tháng Gần Đây</h3>
+                <div class="invoice-list-scroll" tabindex="0" aria-label="Hóa đơn trong tháng gần đây">
+                    <table class="custom-table">
+                        <thead>
+                            <tr><th>Mã HĐ</th><th>Phòng</th><th>Hình thức</th><th>Thời gian vào</th><th>Thời gian ra</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                        </thead>
+                        <tbody id="invoicesTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -939,13 +1129,15 @@
 
                 <div class="report-history-grid">
                     <section class="report-history-section">
-                        <h4 style="margin-top: 20px; margin-bottom: 10px;">📜 Lịch sử hóa đơn trong khoảng thời gian đã chọn:</h4>
-                        <table class="custom-table">
-                            <thead>
-                                <tr><th>Mã HĐ</th><th>Phòng</th><th>Hình thức</th><th>Thời gian vào</th><th>Thời gian ra</th><th>Tổng tiền</th><th>Thao tác</th></tr>
-                            </thead>
-                            <tbody id="reportInvoicesTableBody"></tbody>
-                        </table>
+                        <h4 style="margin-top: 20px; margin-bottom: 10px;">📜 Hóa đơn trong tháng gần đây hoặc khoảng thời gian đã chọn:</h4>
+                        <div class="report-invoices-scroll" tabindex="0" aria-label="Hóa đơn trong tháng gần đây hoặc khoảng thời gian đã chọn">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr><th>Mã HĐ</th><th>Phòng</th><th>Hình thức</th><th>Thời gian vào</th><th>Thời gian ra</th><th>Tổng tiền</th><th>Thao tác</th></tr>
+                                </thead>
+                                <tbody id="reportInvoicesTableBody"></tbody>
+                            </table>
+                        </div>
                     </section>
 
                     <section class="report-history-section">
@@ -1261,8 +1453,8 @@
             <div class="modal-header"><span>📜 Chi Tiết Hóa Đơn Thanh Toán</span><span style="cursor:pointer;" onclick="closeModal('invoiceDetailModal')">✕</span></div>
             <div id="invoiceDetailContent" style="font-size: 14px; line-height: 1.6; margin-bottom: 15px;"></div>
             
-            <div id="ownerEditInvoiceBox" class="owner-only" style="background: #fef2f2; padding: 12px; border-radius: 8px; border: 1px dashed var(--danger); margin-bottom: 15px; display: none;">
-                <div style="font-weight: bold; color: var(--danger); margin-bottom: 6px;">🛡️ Quyền Độc Quyền Của Chủ:</div>
+            <div id="ownerEditInvoiceBox" class="owner-only owner-edit-invoice-box" style="display: none;">
+                <div class="owner-edit-invoice-title">🛡️ Quyền Độc Quyền Của Chủ:</div>
                 <div class="form-group"><label>Sửa tổng tiền thực thu (VNĐ):</label><input type="number" id="editInvTotal"></div>
                 <button class="btn-modal btn-danger" onclick="ownerUpdateInvoice()">Cập nhật hóa đơn</button>
             </div>
@@ -1737,6 +1929,30 @@
             return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
         }
 
+        function getLocalDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        }
+
+        function getDateKeyDaysAgo(days, date = new Date()) {
+            const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            startOfDay.setDate(startOfDay.getDate() - days);
+            return getLocalDateKey(startOfDay);
+        }
+
+        function getDateKeyMonthsAgo(months, date = new Date()) {
+            const targetMonth = new Date(date.getFullYear(), date.getMonth() - months, 1);
+            const lastDayOfTargetMonth = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+            targetMonth.setDate(Math.min(date.getDate(), lastDayOfTargetMonth));
+            return getLocalDateKey(targetMonth);
+        }
+
+        function isDateKeyWithinRange(dateKey, startDate, endDate) {
+            return typeof dateKey === "string" &&
+                /^\d{4}-\d{2}-\d{2}$/.test(dateKey) &&
+                (!startDate || dateKey >= startDate) &&
+                (!endDate || dateKey <= endDate);
+        }
+
         function toDateTimeLocal(value) {
             const date = new Date(value);
             if (!Number.isFinite(date.getTime())) return "";
@@ -2209,15 +2425,35 @@
             const address = document.getElementById("dashboardHotelAddress");
             const hotline = document.getElementById("dashboardHotelHotline");
             const taxCode = document.getElementById("dashboardHotelTaxCode");
+            const logo = document.getElementById("dashboardHotelLogo");
             if (!name || !address) return;
             name.textContent = hotelInfo.name?.trim() || "Tên khách sạn / cơ sở chưa được thiết lập";
+            if (logo) {
+                logo.replaceChildren();
+                if (hotelInfo.logoDataUrl) {
+                    const image = document.createElement("img");
+                    image.src = hotelInfo.logoDataUrl;
+                    image.alt = "Logo khách sạn";
+                    logo.appendChild(image);
+                } else {
+                    const placeholder = document.createElement("span");
+                    const title = document.createElement("b");
+                    title.textContent = "LOGO KHÁCH SẠN";
+                    const subtitle = document.createElement("small");
+                    subtitle.textContent = "YOUR LOGO HERE";
+                    placeholder.append(title, subtitle);
+                    logo.appendChild(placeholder);
+                }
+            }
             const bankDetails = [
                 hotelInfo.bankName?.trim() && `<b>Ngân hàng:</b> ${escapeHTML(hotelInfo.bankName.trim())}`,
-                hotelInfo.bankAccount?.trim() && `<b>Số tài khoản:</b> ${escapeHTML(hotelInfo.bankAccount.trim())}`,
-                hotelInfo.bankAccountHolder?.trim() && `<b>Chủ tài khoản:</b> ${escapeHTML(hotelInfo.bankAccountHolder.trim())}`
+                hotelInfo.bankAccount?.trim() && `<b>Số tài khoản:</b> ${escapeHTML(hotelInfo.bankAccount.trim())}`
             ].filter(Boolean);
-            bank.innerHTML = bankDetails.join(" - ");
-            bank.style.display = bankDetails.length ? "block" : "none";
+            const bankAccountHolder = hotelInfo.bankAccountHolder?.trim()
+                ? `<b>Chủ tài khoản:</b> ${escapeHTML(hotelInfo.bankAccountHolder.trim())}`
+                : "";
+            bank.innerHTML = [bankDetails.join(" - "), bankAccountHolder].filter(Boolean).join("<br>");
+            bank.style.display = bankDetails.length || bankAccountHolder ? "block" : "none";
             address.textContent = hotelInfo.address?.trim() || "";
             address.style.display = hotelInfo.address?.trim() ? "block" : "none";
             hotline.innerHTML = hotelInfo.hotline?.trim() ? `<b>Hotline:</b> ${escapeHTML(hotelInfo.hotline.trim())}` : "";
@@ -4036,11 +4272,14 @@
         function renderDashboardInvoices() {
             const tbody = document.getElementById("dashboardInvoicesTableBody");
             tbody.innerHTML = "";
-            if (invoices.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Chưa có hóa đơn</td></tr>`;
+            const today = getLocalDateKey(new Date());
+            const recentStart = getDateKeyDaysAgo(13);
+            const recentInvoices = invoices.filter(inv => isDateKeyWithinRange(inv.date, recentStart, today));
+            if (recentInvoices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Không có hóa đơn trong 14 ngày gần đây</td></tr>`;
                 return;
             }
-            invoices.slice(0, 5).forEach(inv => {
+            recentInvoices.forEach(inv => {
                 const tr = document.createElement("tr");
                 tr.innerHTML = `<td><b>${inv.id}</b></td><td>${inv.roomName}</td><td><b>${inv.total.toLocaleString('vi-VN')}đ</b></td><td><span class="action-link action-edit" onclick="viewInvoiceDetail('${inv.id}')">Xem</span></td>`;
                 tbody.appendChild(tr);
@@ -4050,7 +4289,14 @@
         function renderInvoicesTable() {
             const tbody = document.getElementById("invoicesTableBody");
             tbody.innerHTML = "";
-            invoices.forEach(inv => {
+            const today = getLocalDateKey(new Date());
+            const monthStart = getDateKeyMonthsAgo(1);
+            const recentInvoices = invoices.filter(inv => isDateKeyWithinRange(inv.date, monthStart, today));
+            if (recentInvoices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">Không có hóa đơn trong tháng gần đây</td></tr>`;
+                return;
+            }
+            recentInvoices.forEach(inv => {
                 const tr = document.createElement("tr");
                 tr.innerHTML = `<td><b>${escapeHTML(inv.id)}</b></td><td>${escapeHTML(inv.roomName)}</td><td>${escapeHTML(inv.guestType)}</td><td>${escapeHTML(formatStoredDateTime(inv.checkInTimeStr))}</td><td>${escapeHTML(formatStoredDateTime(inv.checkOutTimeStr))}</td><td><b>${inv.total.toLocaleString('vi-VN')}đ</b></td><td><span class="tag-income">Đã thanh toán</span></td><td><span class="action-link action-edit" onclick="viewInvoiceDetail('${escapeHTML(inv.id)}')">Chi tiết</span></td>`;
                 tbody.appendChild(tr);
@@ -4274,17 +4520,19 @@
             errorElement.textContent = "";
             errorElement.style.display = "none";
 
-            let filteredInvoices = invoices.filter(inv => {
-                if (startDate && inv.date < startDate) return false;
-                if (endDate && inv.date > endDate) return false;
-                return true;
+            const filteredInvoices = invoices.filter(inv => {
+                return isDateKeyWithinRange(inv.date, startDate, endDate);
             });
 
-            let filteredTx = transactions.filter(tx => {
-                if (startDate && tx.date < startDate) return false;
-                if (endDate && tx.date > endDate) return false;
-                return true;
+            const filteredTx = transactions.filter(tx => {
+                return isDateKeyWithinRange(tx.date, startDate, endDate);
             });
+            let displayedInvoices = filteredInvoices;
+            if (!startInput.trim() && !endInput.trim()) {
+                const today = getLocalDateKey(new Date());
+                const monthStart = getDateKeyMonthsAgo(1);
+                displayedInvoices = filteredInvoices.filter(inv => isDateKeyWithinRange(inv.date, monthStart, today));
+            }
 
             let totalRoom = 0, totalService = 0, totalIncome = 0, totalExpense = 0;
             filteredInvoices.forEach(inv => {
@@ -4302,10 +4550,10 @@
 
             const tbodyRep = document.getElementById("reportInvoicesTableBody");
             tbodyRep.innerHTML = "";
-            if (filteredInvoices.length === 0) {
+            if (displayedInvoices.length === 0) {
                 tbodyRep.innerHTML = `<tr><td colspan="7" style="text-align:center; color: var(--text-muted);">Không có hóa đơn trong khoảng thời gian này</td></tr>`;
             } else {
-                filteredInvoices.forEach(inv => {
+                displayedInvoices.forEach(inv => {
                     const tr = document.createElement("tr");
                     tr.innerHTML = `<td><b>${escapeHTML(inv.id)}</b></td><td>${escapeHTML(inv.roomName)}</td><td>${escapeHTML(inv.guestType)}</td><td>${escapeHTML(formatStoredDateTime(inv.checkInTimeStr))}</td><td>${escapeHTML(formatStoredDateTime(inv.checkOutTimeStr))}</td><td><b>${inv.total.toLocaleString('vi-VN')} VNĐ</b></td><td><span class="action-link action-edit" onclick="viewInvoiceDetail('${escapeHTML(inv.id)}')">Xem</span></td>`;
                     tbodyRep.appendChild(tr);

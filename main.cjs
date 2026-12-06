@@ -66,6 +66,16 @@ protocol.registerSchemesAsPrivileged([
   }
 ]);
 
+if (process.platform === "win32") {
+  const isDevelopment = process.defaultApp && process.argv.length > 1;
+  const protocolRegistered = isDevelopment
+    ? app.setAsDefaultProtocolClient("pms", process.execPath, [path.resolve(process.argv[1])])
+    : app.setAsDefaultProtocolClient("pms");
+  if (!protocolRegistered) {
+    console.error("Could not register the pms:// protocol with Windows.");
+  }
+}
+
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
 if (!gotSingleInstanceLock) {

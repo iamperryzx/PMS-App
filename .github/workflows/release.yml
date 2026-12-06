@@ -15,6 +15,7 @@ on:
       - supabase-staff-management-migration.sql
       - scripts/prepare-release.cjs
       - scripts/create-release-notes.cjs
+      - scripts/cleanup-release-assets.cjs
       - .github/workflows/release.yml
   workflow_dispatch:
 
@@ -65,14 +66,6 @@ jobs:
       - name: Prepare Vietnamese release notes
         run: node scripts/create-release-notes.cjs
 
-      - name: Create and push release tag
-        shell: pwsh
-        run: |
-          $version = node -p "require('./package.json').version"
-          $tag = "v$version"
-          git tag $tag
-          git push origin $tag
-
       - name: Build Windows installer
         run: npm run dist:win:installer
 
@@ -84,7 +77,14 @@ jobs:
             "release/PMS-Enterprise-Setup-$version.exe" `
             "release/PMS-Enterprise-Setup-$version.exe.blockmap" `
             "release/latest.yml" `
+            --target "$env:GITHUB_SHA" `
             --title "$version" `
             --notes-file "release-notes.md"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Keep installer assets only on the latest release
+        run: node scripts/cleanup-release-assets.cjs --remote
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

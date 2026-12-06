@@ -5,8 +5,8 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis portable --publish never",
-    "dist:win:installer": "electron-builder --win nsis --publish never",
+    "dist:win": "electron-builder --win nsis portable --publish never && node scripts/cleanup-release-assets.cjs",
+    "dist:win:installer": "electron-builder --win nsis --publish never && node scripts/cleanup-release-assets.cjs",
     "release:win": "node scripts/prepare-release.cjs && npm run dist:win"
   },
   "dependencies": {

@@ -87,6 +87,7 @@
         .branch-action.delete { color: var(--danger); }
         .branch-enter { background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; }
         .branch-enter:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 5px 12px rgba(79,70,229,0.25); }
+        .branch-enter:disabled { cursor: wait; opacity: .75; transform: none; box-shadow: none; }
         .branch-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; }
         .branch-add { background: #10b981; }
         .branch-add:hover { background: #059669; }
@@ -526,14 +527,11 @@
         .branch-item { animation: panel-enter .38s ease both; }
         .branch-item:nth-child(2) { animation-delay: .05s; }
         .branch-item:nth-child(3) { animation-delay: .1s; }
-        .app-container { animation: panel-enter .45s ease both; }
-        .dashboard-header { animation: panel-enter .4s ease both; }
         .card-panel, .toolbar { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
         .tab-btn { position: relative; transition: color .2s ease, background .2s ease, transform .2s ease; }
         .tab-btn:hover { transform: translateY(-1px); }
         .tab-btn.active { box-shadow: inset 0 -2px 0 #b28b4d; }
-        .section-view.active { animation: panel-enter .28s ease both; }
-        .room-card { animation: card-enter .32s ease both; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+        .room-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
         .room-card:hover { transform: translateY(-3px); }
         .btn-modal, .btn-logout, .branch-enter, .update-check-button { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
         .btn-modal:hover, .btn-logout:hover, .branch-enter:hover, .update-check-button:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(37,54,74,.14); }
@@ -1496,13 +1494,21 @@
     <script>
         const SUPABASE_URL = "https://jvpxumysvrnxvytphjdg.supabase.co";
         const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bn5XAFXeD6O8DFIFeJ5Zmw_HmdEVsJg";
-        const CLOUD_SYNC_INTERVAL_MS = 2500;
+        const CLOUD_SYNC_INTERVAL_MS = 5000;
+        const LIVE_ROOM_PRICE_REFRESH_MS = 5000;
+        const roomNameCollator = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
+        const roomNameTieBreaker = new Intl.Collator("vi", { sensitivity: "base" });
+        const roomIdCollator = new Intl.Collator("vi", { numeric: true });
         let currentBranch = null;
+        let currentBranchDataLoaded = false;
+        let branchSelectionInProgress = false;
+        let branchLoadGeneration = 0;
         let sessionAccessToken = null;
         let sessionRefreshToken = null;
         let staffSessionToken = null;
         let cloudRevision = 0;
-        let cloudWriteQueue = Promise.resolve();
+        let cloudSavePromise = null;
+        let cloudSaveRequested = false;
         let pendingCloudWrites = 0;
         let cloudPollInFlight = false;
         let cloudSyncTimer = null;
@@ -1515,6 +1521,7 @@
         let categories = [];
         let inventory = [];
         let rooms = [];
+        let roomById = new Map();
         let transactions = [];
         let invoices = [];
         let hotelInfo = {};
@@ -1615,13 +1622,23 @@
                 headers,
                 body: body === undefined ? undefined : JSON.stringify(body)
             });
-            const text = await response.text();
             let result = null;
-            if (text) {
-                try {
-                    result = JSON.parse(text);
-                } catch {
-                    throw new Error(`Cloud trả về dữ liệu không hợp lệ (HTTP ${response.status}).`);
+            if (response.status !== 204 && response.status !== 205) {
+                if ((response.headers.get("content-type") || "").toLowerCase().includes("json")) {
+                    try {
+                        result = await response.json();
+                    } catch {
+                        throw new Error(`Cloud trả về dữ liệu không hợp lệ (HTTP ${response.status}).`);
+                    }
+                } else {
+                    const text = await response.text();
+                    if (text) {
+                        try {
+                            result = JSON.parse(text);
+                        } catch {
+                            throw new Error(`Cloud trả về dữ liệu không hợp lệ (HTTP ${response.status}).`);
+                        }
+                    }
                 }
             }
             if (response.status === 401 && !retried && token && token === sessionAccessToken && sessionRefreshToken) {
@@ -1699,13 +1716,16 @@
             if (document.getElementById("reports").classList.contains("active")) updateReports();
         }
 
-        async function loadCloudData() {
-            const result = await cloudRpc("pms_get_branch_data", { p_branch_id: currentBranch });
+        async function loadCloudData(branchId = currentBranch, generation = branchLoadGeneration) {
+            const result = await cloudRpc("pms_get_branch_data", { p_branch_id: branchId });
+            if (branchId !== currentBranch || generation !== branchLoadGeneration) return false;
             if (!result || !Number.isSafeInteger(Number(result.revision)) || !result.state) {
                 throw new Error("Dữ liệu cơ sở trên cloud không hợp lệ.");
             }
             cloudRevision = Number(result.revision);
             applyCloudState(result.state);
+            currentBranchDataLoaded = true;
+            return true;
         }
 
         function reportCloudSyncError(error) {
@@ -1718,36 +1738,98 @@
         }
 
         function saveData() {
-            if (!currentBranch || !hasCloudSession()) return Promise.resolve();
-            const branchId = currentBranch;
-            const snapshot = structuredClone({ rooms, inventory, invoices, transactions, categories, hotelInfo });
-            pendingCloudWrites += 1;
-            cloudWriteQueue = cloudWriteQueue.then(async () => {
-                if (branchId !== currentBranch) return;
-                try {
-                    cloudRevision = Number(await cloudRpc("pms_save_branch_data", {
-                        p_branch_id: branchId,
-                        p_state: snapshot,
-                        p_expected_revision: cloudRevision
-                    }));
-                } catch (error) {
-                    if (/PMS_CONFLICT/.test(String(error?.message))) await loadCloudData();
-                    throw error;
-                }
-            }).catch(error => {
-                reportCloudSyncError(error);
-            }).finally(() => {
-                pendingCloudWrites = Math.max(0, pendingCloudWrites - 1);
-            });
-            return cloudWriteQueue;
+            if (!currentBranch || !currentBranchDataLoaded || !hasCloudSession()) return Promise.resolve();
+            cloudSaveRequested = true;
+            if (!cloudSavePromise) {
+                const branchId = currentBranch;
+                pendingCloudWrites = 1;
+                cloudSavePromise = (async () => {
+                    try {
+                        while (cloudSaveRequested && branchId === currentBranch && currentBranchDataLoaded) {
+                            cloudSaveRequested = false;
+                            try {
+                                cloudRevision = Number(await cloudRpc("pms_save_branch_data", {
+                                    p_branch_id: branchId,
+                                    // cloudRequest serializes this state before yielding to the network.
+                                    p_state: { rooms, inventory, invoices, transactions, categories, hotelInfo },
+                                    p_expected_revision: cloudRevision
+                                }));
+                            } catch (error) {
+                                let reportedError = error;
+                                if (/PMS_CONFLICT/.test(String(error?.message))) {
+                                    try {
+                                        await loadCloudData(branchId, branchLoadGeneration);
+                                    } catch (reloadError) {
+                                        reportedError = reloadError;
+                                    }
+                                }
+                                reportCloudSyncError(reportedError);
+                                if (!cloudSaveRequested) break;
+                            }
+                        }
+                    } finally {
+                        pendingCloudWrites = 0;
+                        cloudSavePromise = null;
+                    }
+                })();
+            }
+            return cloudSavePromise;
+        }
+
+        function resetBranchData() {
+            currentBranchDataLoaded = false;
+            cloudRevision = 0;
+            cloudSaveRequested = false;
+            users = [];
+            categories = [];
+            inventory = [];
+            rooms = [];
+            roomById = new Map();
+            transactions = [];
+            invoices = [];
+            hotelInfo = {};
+            currentActiveRoomId = null;
+            viewingInvoiceId = null;
+
+            [
+                "roomGrid",
+                "categoryFilterContainer",
+                "dashboardInvoicesTableBody",
+                "txTableBody",
+                "categorySettingsTableBody",
+                "inventoryTableBody",
+                "roomSettingsTableBody",
+                "usersTableBody",
+                "invoicesTableBody",
+                "reportInvoicesTableBody",
+                "reportTransactionsTableBody",
+                "serviceTableBody",
+                "lateRulesContainer",
+                "invoiceDetailContent",
+                "actionInfo",
+                "checkoutSummary"
+            ].forEach(id => document.getElementById(id)?.replaceChildren());
+            renderDashboardHotelInfo();
+            renderHotelSettings();
+            updateStats();
+        }
+
+        function clearBranchData() {
+            branchLoadGeneration += 1;
+            branchSelectionInProgress = false;
+            currentBranch = null;
+            stopCloudSync();
+            resetBranchData();
         }
 
         async function pollCloudData() {
-            if (!currentBranch || !hasCloudSession() || pendingCloudWrites || cloudPollInFlight) return;
+            if (!currentBranch || !currentBranchDataLoaded || document.hidden || !hasCloudSession() || pendingCloudWrites || cloudPollInFlight) return;
+            const branchId = currentBranch;
+            const generation = branchLoadGeneration;
             cloudPollInFlight = true;
             try {
-                const result = await cloudRpc("pms_get_branch_data", { p_branch_id: currentBranch });
-                if (pendingCloudWrites) return;
+                const result = await cloudRpc("pms_get_branch_data", { p_branch_id: branchId });
+                if (branchId !== currentBranch || generation !== branchLoadGeneration || !currentBranchDataLoaded || pendingCloudWrites) return;
                 if (!result || !Number.isSafeInteger(Number(result.revision))) throw new Error("Dữ liệu phiên bản cloud không hợp lệ.");
                 if (Number(result.revision) > cloudRevision) {
                     cloudRevision = Number(result.revision);
@@ -1820,7 +1902,7 @@
                 enter.className = "branch-enter";
                 enter.type = "button";
                 enter.innerText = "Vào làm việc";
-                enter.onclick = () => selectBranch(branch.id);
+                enter.onclick = () => selectBranch(branch.id, enter);
                 actions.appendChild(enter);
                 item.appendChild(actions);
                 list.appendChild(item);
@@ -1881,33 +1963,55 @@
             }
         }
 
-        async function selectBranch(id) {
-            if (!branches.some(branch => branch.id === id)) return;
+        async function selectBranch(id, button) {
+            if (branchSelectionInProgress) return;
+            const branch = branches.find(item => item.id === id);
+            if (!branch) return;
+            branchSelectionInProgress = true;
+            const generation = ++branchLoadGeneration;
             currentBranch = id;
+            currentBranchDataLoaded = false;
             currentFilter = "Tất cả";
             isRoomSorting = false;
-            document.getElementById("currentBranchDisplay").innerText = branches.find(branch => branch.id === id).name;
-            document.getElementById("branchScreen").style.display = "none";
-            document.getElementById("appContainer").style.display = "block";
-            document.querySelectorAll(".tab-btn").forEach(button => button.classList.remove("active"));
-            document.querySelectorAll(".section-view").forEach(section => section.classList.remove("active"));
-            document.querySelector(".nav-tabs .tab-btn").classList.add("active");
-            document.getElementById("roomMap").classList.add("active");
+            document.getElementById("currentBranchDisplay").innerText = branch.name;
+            if (button) {
+                button.disabled = true;
+                button.setAttribute("aria-busy", "true");
+                button.innerText = "Đang tải...";
+            }
             try {
-                await loadCloudData();
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const loaded = await loadCloudData(id, generation);
+                if (!loaded || generation !== branchLoadGeneration || currentBranch !== id) return;
+                document.getElementById("branchScreen").style.display = "none";
+                document.getElementById("appContainer").style.display = "block";
+                document.querySelectorAll(".tab-btn").forEach(tabButton => tabButton.classList.remove("active"));
+                document.querySelectorAll(".section-view").forEach(section => section.classList.remove("active"));
+                document.querySelector(".nav-tabs .tab-btn").classList.add("active");
+                document.getElementById("roomMap").classList.add("active");
+                updateLiveOccupancyDisplay();
                 startCloudSync();
             } catch (error) {
+                if (generation !== branchLoadGeneration) return;
                 setCloudSyncStatus(false, null, error);
                 currentBranch = null;
-                document.getElementById("appContainer").style.display = "none";
-                document.getElementById("branchScreen").style.display = "flex";
+                resetBranchData();
                 await showNotice(`Không thể tải dữ liệu cơ sở: ${cloudErrorMessage(error)}`, "Lỗi cloud");
+            } finally {
+                if (generation === branchLoadGeneration) {
+                    branchSelectionInProgress = false;
+                    if (button?.isConnected) {
+                        button.disabled = false;
+                        button.removeAttribute("aria-busy");
+                        button.innerText = "Vào làm việc";
+                    }
+                }
             }
         }
 
         async function returnToBranches() {
-            await saveData();
-            stopCloudSync();
+            if (currentBranchDataLoaded) await saveData();
+            clearBranchData();
             document.getElementById("appContainer").style.display = "none";
             document.getElementById("branchScreen").style.display = "flex";
             renderBranchList();
@@ -2050,23 +2154,27 @@
             return days ? `${days} ngày ${duration}` : duration;
         }
 
-        function updateLiveOccupancyDisplay() {
+        function updateLiveOccupancyDisplay({ updateClock = true, updatePrices = true } = {}) {
+            if (!currentBranchDataLoaded || !currentBranch || document.getElementById("appContainer").style.display === "none") return;
             const now = Date.now();
-            document.querySelectorAll("[data-stay-start]").forEach(element => {
-                const rawCheckInTime = element.dataset.stayStart;
-                if (!rawCheckInTime) return;
-                const checkInTime = Number(rawCheckInTime);
-                if (!Number.isFinite(checkInTime)) return;
-                if (element.classList.contains("live-current-time")) {
-                    const checkOutAt = element.dataset.checkoutAt ? Number(element.dataset.checkoutAt) : now;
-                    element.textContent = formatDateTime(Number.isFinite(checkOutAt) ? checkOutAt : now);
-                } else if (element.classList.contains("live-stay-duration")) {
-                    element.textContent = formatStayDuration(checkInTime, now);
-                }
-            });
+            if (updateClock) {
+                document.querySelectorAll("[data-stay-start]").forEach(element => {
+                    const rawCheckInTime = element.dataset.stayStart;
+                    if (!rawCheckInTime) return;
+                    const checkInTime = Number(rawCheckInTime);
+                    if (!Number.isFinite(checkInTime)) return;
+                    if (element.classList.contains("live-current-time")) {
+                        const checkOutAt = element.dataset.checkoutAt ? Number(element.dataset.checkoutAt) : now;
+                        element.textContent = formatDateTime(Number.isFinite(checkOutAt) ? checkOutAt : now);
+                    } else if (element.classList.contains("live-stay-duration")) {
+                        element.textContent = formatStayDuration(checkInTime, now);
+                    }
+                });
+            }
+            if (!updatePrices) return;
             const currentTime = new Date(now);
             document.querySelectorAll(".live-room-total[data-room-id]").forEach(element => {
-                const room = rooms.find(item => String(item.id) === element.dataset.roomId);
+                const room = roomById.get(element.dataset.roomId);
                 if (!room?.guestInfo || room.status !== "occupied") return;
                 const priceDetails = calculateRoomPriceDetails(room, currentTime);
                 element.textContent = `${priceDetails.grandTotal.toLocaleString("vi-VN")} VNĐ`;
@@ -2326,7 +2434,8 @@
 
         async function handleLogout() {
             stopCloudSync();
-            if (currentBranch) await saveData();
+            if (currentBranchDataLoaded) await saveData();
+            clearBranchData();
             try {
                 if (staffSessionToken) {
                     await cloudRpc("pms_staff_logout", { p_staff_token: staffSessionToken });
@@ -2340,7 +2449,6 @@
             sessionRefreshToken = null;
             staffSessionToken = null;
             currentUser = null;
-            currentBranch = null;
             branches = [];
             document.getElementById("appContainer").style.display = "none";
             document.getElementById("branchScreen").style.display = "none";
@@ -2364,7 +2472,11 @@
         });
         window.pmsAuth?.onPasswordRecoveryLink(handlePasswordRecoveryLink);
         updateLiveOccupancyDisplay();
-        setInterval(updateLiveOccupancyDisplay, 1000);
+        setInterval(() => updateLiveOccupancyDisplay({ updatePrices: false }), 1000);
+        setInterval(() => updateLiveOccupancyDisplay({ updateClock: false }), LIVE_ROOM_PRICE_REFRESH_MS);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) pollCloudData();
+        });
 
         function switchTab(tabId, btn) {
             if (["categorySettings", "roomSettings", "settings"].includes(tabId) && currentUser?.role !== "owner") return;
@@ -2567,8 +2679,14 @@
 
         function updateStats() {
             document.getElementById("statTotal").innerText = rooms.length;
-            document.getElementById("statEmpty").innerText = rooms.filter(r => r.status === 'empty').length;
-            document.getElementById("statOccupied").innerText = rooms.filter(r => r.status === 'occupied').length;
+            let emptyRooms = 0;
+            let occupiedRooms = 0;
+            rooms.forEach(room => {
+                if (room.status === "empty") emptyRooms += 1;
+                else if (room.status === "occupied") occupiedRooms += 1;
+            });
+            document.getElementById("statEmpty").innerText = emptyRooms;
+            document.getElementById("statOccupied").innerText = occupiedRooms;
         }
 
         /* TÍNH TIỀN PHÒNG */
@@ -2944,17 +3062,21 @@
         }
 
         function sortRoomsByNumber(roomList) {
-            return [...roomList].sort((a, b) =>
-                String(a.name).localeCompare(String(b.name), "vi", { numeric: true, sensitivity: "base" }) ||
-                String(a.name).localeCompare(String(b.name), "vi", { sensitivity: "base" }) ||
-                String(a.id).localeCompare(String(b.id), "vi", { numeric: true })
-            );
+            return [...roomList].sort((a, b) => {
+                const nameA = String(a.name);
+                const nameB = String(b.name);
+                return roomNameCollator.compare(nameA, nameB) ||
+                    roomNameTieBreaker.compare(nameA, nameB) ||
+                    roomIdCollator.compare(String(a.id), String(b.id));
+            });
         }
 
         function renderRooms(filterCat = currentFilter) {
             currentFilter = filterCat;
             const container = document.getElementById("roomGrid");
             container.replaceChildren();
+            roomById = new Map();
+            rooms.forEach(room => roomById.set(String(room.id), room));
             const visibleRooms = sortRoomsByNumber(rooms);
             const isOwnerSorting = isRoomSorting && currentUser?.role === "owner";
 
